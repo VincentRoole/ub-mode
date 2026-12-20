@@ -3,7 +3,9 @@ name: ub-mode
 description: >
   Follow the reduced principles when writing or changing code. Every change
   follows First Make it Work, then Then Make it Right, then Follow Practice.
-  Use when the user runs /ub-mode or asks for the reduced principles.
+  On C#/.NET projects the quality gates run on the Microsoft toolchain
+  (CA1502, Cobertura coverage, jscpd, Stryker.NET). Use when the user runs
+  /ub-mode or asks for the reduced principles.
 ---
 
 # ub-mode
@@ -121,6 +123,17 @@ Every time you are asked to make a change follow:
 * Cover the uncovered.
 * Kill the survivors.
 * Delete dead code.
+
+## .NET and C#
+
+The four tools above do not read C# or .NET. On a .NET project use the Microsoft toolchain:
+
+* Keep the build honest: set `dotnet_diagnostic.CA1502.severity = warning` in `.editorconfig`, put `CA1502: 10` in `CodeMetricsConfig.txt`, and wire that file in as an `AdditionalFiles` item. Fix or split every method CA1502 reports.
+* Collect coverage in Cobertura format: `dotnet test --collect:"XPlat Code Coverage"`, or install `dotnet-coverage` and run `dotnet-coverage collect --output-format cobertura --output cov.cobertura.xml "dotnet test --no-build"`.
+* Run the crapnet script in this skill's `tools/csharp/` on the report. It scores every method: CRAP = CC * CC * (1 - coverage)^3 + CC. Every function under CRAP 10.
+* For duplication use jscpd: `npx jscpd <source dirs> --min-tokens 30`. It matches exact token runs; renamed locals break the chain, so review the pairs it reports instead of trusting an empty report.
+* For mutation use Stryker.NET: `dotnet tool install dotnet-stryker`, then run `dotnet stryker` from the test project. Cover the NoCoverage mutants, kill the survivors.
+* Read per-method complexity straight from the Cobertura report. The `Microsoft.CodeAnalysis.Metrics` build target is broken on SDK-style projects (5.6.0 ships without BuildHost-netcore); Visual Studio's Code Metrics window shows the same numbers.
 
 ## Refactoring
 
